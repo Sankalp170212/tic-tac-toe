@@ -1,121 +1,144 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 
+type Player = 'X' | 'O'
+type CellValue = Player | null
+
+interface Scores {
+  X: number
+  O: number
+  draws: number
+}
+
+const WINNING_LINES: readonly [number, number, number][] = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+]
+
+function getWinnerResult(board: CellValue[]): {
+  winner: Player | null
+  line: readonly [number, number, number] | null
+} {
+  for (const line of WINNING_LINES) {
+    const [a, b, c] = line
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return { winner: board[a], line }
+    }
+  }
+  return { winner: null, line: null }
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [board, setBoard] = useState<CellValue[]>(() => Array(9).fill(null))
+  const [currentPlayer, setCurrentPlayer] = useState<Player>('X')
+  const [scores, setScores] = useState<Scores>({ X: 0, O: 0, draws: 0 })
+
+  const { winner, line: winningLine } = getWinnerResult(board)
+  const isDraw = !winner && board.every((cell) => cell !== null)
+  const isRoundOver = Boolean(winner) || isDraw
+
+  const handleCellClick = (index: number) => {
+    if (board[index] !== null || isRoundOver) {
+      return
+    }
+
+    const nextBoard = [...board]
+    nextBoard[index] = currentPlayer
+
+    const { winner: nextWinner } = getWinnerResult(nextBoard)
+    const nextIsDraw = !nextWinner && nextBoard.every((cell) => cell !== null)
+
+    setBoard(nextBoard)
+
+    if (nextWinner) {
+      setScores((prev) => ({
+        ...prev,
+        [nextWinner]: prev[nextWinner] + 1,
+      }))
+    } else if (nextIsDraw) {
+      setScores((prev) => ({
+        ...prev,
+        draws: prev.draws + 1,
+      }))
+    } else {
+      setCurrentPlayer((prev) => (prev === 'X' ? 'O' : 'X'))
+    }
+  }
+
+  const handleRestartRound = () => {
+    setBoard(Array(9).fill(null))
+    setCurrentPlayer('X')
+  }
+
+  const handleResetAll = () => {
+    setBoard(Array(9).fill(null))
+    setCurrentPlayer('X')
+    setScores({ X: 0, O: 0, draws: 0 })
+  }
+
+  const statusText = winner
+    ? `Winner: ${winner}`
+    : isDraw
+      ? 'Draw!'
+      : `Turn: ${currentPlayer}`
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="page">
+      <section className="game-card" aria-label="Tic-Tac-Toe game">
+        <h1 className="title">Tic-Tac-Toe</h1>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="scoreboard" aria-label="Scoreboard">
+          <span className="score-badge score-x">X: {scores.X}</span>
+          <span className="score-badge score-draws">Draws: {scores.draws}</span>
+          <span className="score-badge score-o">O: {scores.O}</span>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+
+        <p className="status" aria-live="polite">
+          {statusText}
+        </p>
+
+        <div className="board" role="grid" aria-label="Game board">
+          {board.map((cell, index) => {
+            const isWinningCell = winningLine?.includes(index) ?? false
+            return (
+              <button
+                key={index}
+                type="button"
+                className={`cell${isWinningCell ? ' cell-winning' : ''}`}
+                onClick={() => handleCellClick(index)}
+                disabled={cell !== null || isRoundOver}
+                aria-label={`Cell ${index + 1}${cell ? `, ${cell}` : ''}`}
+              >
+                {cell}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleRestartRound}
+          >
+            Restart Round
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleResetAll}
+          >
+            Reset All
+          </button>
         </div>
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
